@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rapido | India's Bike Taxi, Auto & Cab App</title>
+  <meta name="description" content="Book instant bike taxis, auto rickshaws, cabs, and express parcel delivery with live tracking and lowest fares.">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+  <!-- App Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-dark">
+
+  <!-- App Wrapper -->
+  <div id="app-container" class="app-container">
+
+    <!-- Top Navigation Bar -->
+    <header class="navbar">
+      <div class="nav-left">
+        <div class="logo-box">
+          <i class="fa-solid fa-bolt logo-icon"></i>
+          <span class="logo-text">rapido</span>
+          <span class="logo-badge">GO</span>
+        </div>
+        
+        <div class="mode-switcher-container">
+          <button id="btn-passenger-mode" class="mode-btn active" title="Book Rides & Parcels">
+            <i class="fa-solid fa-user"></i> Rider
+          </button>
+          <button id="btn-captain-mode" class="mode-btn" title="Earn as a Captain">
+            <i class="fa-solid fa-motorcycle"></i> Captain
+          </button>
+        </div>
+      </div>
+
+      <div class="nav-right">
+        <!-- Quick Stats / Wallet -->
+        <button id="wallet-trigger-btn" class="stat-pill">
+          <i class="fa-solid fa-wallet text-yellow"></i>
+          <span id="nav-wallet-balance">₹250</span>
+        </button>
+
+        <button id="history-trigger-btn" class="icon-circle-btn" title="Ride History">
+          <i class="fa-solid fa-clock-rotate-left"></i>
+        </button>
+
+        <button id="theme-toggle-btn" class="icon-circle-btn" title="Toggle Dark/Light Mode">
+          <i class="fa-solid fa-moon" id="theme-icon"></i>
+        </button>
+
+        <button id="sound-toggle-btn" class="icon-circle-btn active" title="Toggle Sound Effects">
+          <i class="fa-solid fa-volume-high" id="sound-icon"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main View Content Area -->
+    <main class="main-content">
+
+      <!-- PASSENGER VIEW MODE -->
+      <section id="passenger-view" class="view-section active">
+        <!-- Interactive Leaflet Map -->
+        <div id="map-container" class="map-wrapper">
+          <div id="map"></div>
+          
+          <!-- Map Overlay Controls -->
+          <div class="map-controls">
+            <button id="recenter-btn" class="map-fab" title="Recenter to my location">
+              <i class="fa-solid fa-crosshairs"></i>
+            </button>
+            <button id="traffic-toggle-btn" class="map-fab" title="Toggle Traffic Layer">
+              <i class="fa-solid fa-layer-group"></i>
+            </button>
+          </div>
+
+          <!-- Pin Drag Helper Badge -->
+          <div id="pin-drag-hint" class="pin-hint hidden">
+            <i class="fa-solid fa-hand-pointer"></i> Drag map to set location
+          </div>
+        </div>
+
+        <!-- Floating Booking & Control Panel -->
+        <div class="booking-sidebar">
+          
+          <!-- Service Category Tabs -->
+          <div class="service-tabs">
+            <button class="service-tab active" data-service="ride">
+              <i class="fa-solid fa-motorcycle"></i>
+              <span>Rides</span>
+            </button>
+            <button class="service-tab" data-service="parcel">
+              <i class="fa-solid fa-box"></i>
+              <span>Parcel Express</span>
+            </button>
+          </div>
+
+          <!-- Ride Location & Setup Form -->
+          <div id="ride-booking-card" class="card-glass booking-card">
+            
+            <div class="card-header">
+              <h2 class="card-title">Where to?</h2>
+              <span class="surge-badge hidden" id="surge-badge"><i class="fa-solid fa-fire"></i> 1.2x Normal Traffic</span>
+            </div>
+
+            <!-- Route Inputs -->
+            <div class="route-input-group">
+              <div class="route-line-connector">
+                <div class="dot pickup-dot"></div>
+                <div class="connector-line"></div>
+                <div class="dot drop-dot"></div>
+              </div>
+
+              <div class="input-wrapper">
+                <div class="field-container" id="pickup-field-box">
+                  <i class="fa-solid fa-circle-dot field-icon pickup-icon"></i>
+                  <input type="text" id="pickup-input" placeholder="Enter pickup point" readonly autocomplete="off">
+                  <button id="pickup-search-btn" class="location-pick-btn" title="Search Location">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                  </button>
+                </div>
+
+                <div class="field-container" id="drop-field-box">
+                  <i class="fa-solid fa-location-dot field-icon drop-icon"></i>
+                  <input type="text" id="drop-input" placeholder="Where are you going?" readonly autocomplete="off">
+                  <button id="drop-search-btn" class="location-pick-btn" title="Search Location">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Popular Preset Quick Location Chips -->
+            <div class="preset-chips">
+              <span class="chip-label">Quick Destinations:</span>
+              <div class="chips-scroll">
+                <button class="preset-chip" data-name="MG Road Metro" data-lat="12.9756" data-lng="77.6066">
+                  <i class="fa-solid fa-train-subway"></i> MG Road
+                </button>
+                <button class="preset-chip" data-name="Indiranagar 100ft Rd" data-lat="12.9784" data-lng="77.6408">
+                  <i class="fa-solid fa-utensils"></i> Indiranagar
+                </button>
+                <button class="preset-chip" data-name="Manyata Tech Park" data-lat="13.0456" data-lng="77.6200">
+                  <i class="fa-solid fa-building"></i> Tech Park
+                </button>
+                <button class="preset-chip" data-name="Koramangala 5th Block" data-lat="12.9345" data-lng="77.6243">
+                  <i class="fa-solid fa-bag-shopping"></i> Koramangala
+                </button>
+                <button class="preset-chip" data-name="Kempegowda Airport" data-lat="13.1986" data-lng="77.7066">
+                  <i class="fa-solid fa-plane"></i> Airport
+                </button>
+              </div>
+            </div>
+
+            <!-- Ride Vehicle Selector -->
+            <div class="vehicle-selector-wrapper">
+              <h3 class="section-subtitle">Select Ride Type</h3>
+              
+              <div class="vehicle-options-list">
+                <!-- Bike Taxi Option -->
+                <div class="vehicle-card active" data-type="bike" data-base="15" data-perkm="8">
+                  <div class="vehicle-img-box">
+                    <i class="fa-solid fa-motorcycle vehicle-icon"></i>
+                  </div>
+                  <div class="vehicle-details">
+                    <div class="v-title-row">
+                      <span class="vehicle-name">Rapido Bike</span>
+                      <span class="vehicle-tag fastest">Fastest</span>
+                    </div>
+                    <span class="vehicle-desc">Beat the traffic • Helmet provided</span>
+                    <span class="vehicle-eta" id="eta-bike">3 mins away</span>
+                  </div>
+                  <div class="vehicle-price-box">
+                    <span class="price-amount" id="price-bike">₹45</span>
+                    <span class="strike-price" id="strike-bike">₹60</span>
+                  </div>
+                </div>
+
+                <!-- Auto Option -->
+                <div class="vehicle-card" data-type="auto" data-base="25" data-perkm="12">
+                  <div class="vehicle-img-box">
+                    <i class="fa-solid fa-taxi vehicle-icon auto-icon"></i>
+                  </div>
+                  <div class="vehicle-details">
+                    <div class="v-title-row">
+                      <span class="vehicle-name">Rapido Auto</span>
+                      <span class="vehicle-tag popular">Popular</span>
+                    </div>
+                    <span class="vehicle-desc">Doorstep pickup • Up to 3 seats</span>
+                    <span class="vehicle-eta" id="eta-auto">5 mins away</span>
+                  </div>
+                  <div class="vehicle-price-box">
+                    <span class="price-amount" id="price-auto">₹78</span>
+                    <span class="strike-price" id="strike-auto">₹95</span>
+                  </div>
+                </div>
+
+                <!-- Cab Economy Option -->
+                <div class="vehicle-card" data-type="cab" data-base="50" data-perkm="18">
+                  <div class="vehicle-img-box">
+                    <i class="fa-solid fa-car vehicle-icon"></i>
+                  </div>
+                  <div class="vehicle-details">
+                    <div class="v-title-row">
+                      <span class="vehicle-name">Rapido Cab AC</span>
+                      <span class="vehicle-tag comfy">Comfy</span>
+                    </div>
+                    <span class="vehicle-desc">Comfortable hatchbacks & sedans</span>
+                    <span class="vehicle-eta" id="eta-cab">7 mins away</span>
+                  </div>
+                  <div class="vehicle-price-box">
+                    <span class="price-amount" id="price-cab">₹140</span>
+                    <span class="strike-price" id="strike-cab">₹175</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Coupon Promo & Insurance Box -->
+            <div class="extra-options-row">
+              <div class="promo-box" id="promo-trigger-box">
+                <i class="fa-solid fa-ticket text-yellow"></i>
+                <span id="active-promo-text">Apply Promo Code</span>
+                <i class="fa-solid fa-chevron-right arrow-icon"></i>
+              </div>
+
+              <label class="insurance-checkbox">
+                <input type="checkbox" id="safety-insurance-check" checked>
+                <span class="checkmark"></span>
+                <span class="ins-text">Safety Cover (₹2)</span>
+              </label>
+            </div>
+
+            <!-- Payment Method Selector & Final Booking CTA -->
+            <div class="payment-action-bar">
+              <div class="payment-method-picker" id="payment-method-selector">
+                <i class="fa-solid fa-wallet text-yellow" id="payment-icon"></i>
+                <span id="selected-payment-name">Rapido Wallet</span>
+                <i class="fa-solid fa-caret-down"></i>
+              </div>
+
+              <button id="btn-request-ride" class="btn-primary btn-block btn-lg">
+                <span>Book Rapido Bike</span>
+                <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
+
+          </div>
+
+          <!-- PARCEL BOOKING SPECIFIC CARD -->
+          <div id="parcel-booking-card" class="card-glass booking-card hidden">
+            <div class="card-header">
+              <h2 class="card-title"><i class="fa-solid fa-box text-yellow"></i> Express Parcel</h2>
+              <p class="card-subtitle">Instant door-to-door item delivery under 5kg</p>
+            </div>
+
+            <div class="parcel-inputs-grid">
+              <div class="form-group">
+                <label>Item Type</label>
+                <select id="parcel-type-select" class="form-select">
+                  <option value="documents">Documents & Books</option>
+                  <option value="electronics">Electronics & Gadgets</option>
+                  <option value="food">Home Food & Tiffin</option>
+                  <option value="clothes">Clothes & Accessories</option>
+                  <option value="keys">Keys / Small Items</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Receiver Name & Phone</label>
+                <input type="text" id="parcel-receiver-input" class="form-input" placeholder="e.g. Rahul (+91 9876543210)">
+              </div>
+            </div>
+
+            <div class="parcel-fare-estimate">
+              <div class="fare-info">
+                <span>Estimated Weight: &lt; 5 kg</span>
+                <span class="parcel-price" id="parcel-price-amount">₹55</span>
+              </div>
+            </div>
+
+            <button id="btn-request-parcel" class="btn-primary btn-block btn-lg">
+              <span>Send Parcel Now</span>
+              <i class="fa-solid fa-paper-plane"></i>
+            </button>
+          </div>
+
+          <!-- ACTIVE RIDE LIVE TRACKING BOTTOM SHEET / PANEL -->
+          <div id="active-ride-panel" class="card-glass ride-status-panel hidden">
+            
+            <!-- Searching Captain Animation View -->
+            <div id="ride-state-searching" class="ride-state-box">
+              <div class="radar-pulse-box">
+                <div class="radar-ring"></div>
+                <div class="radar-ring delay"></div>
+                <i class="fa-solid fa-motorcycle text-yellow radar-icon"></i>
+              </div>
+              <h3 class="status-title">Connecting to Nearest Captain...</h3>
+              <p class="status-sub">Matching with top-rated drivers nearby</p>
+              <button id="cancel-searching-btn" class="btn-outline btn-sm">Cancel Booking</button>
+            </div>
+
+            <!-- Captain Matched & Live Ride View -->
+            <div id="ride-state-active" class="ride-state-box hidden">
+              
+              <!-- Top Captain Info Header -->
+              <div class="captain-card-header">
+                <div class="captain-avatar-wrap">
+                  <img id="captain-photo" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80" alt="Captain Avatar" class="captain-avatar">
+                  <span class="captain-rating-badge"><i class="fa-solid fa-star"></i> <span id="captain-rating">4.9</span></span>
+                </div>
+
+                <div class="captain-meta">
+                  <h3 id="captain-name" class="captain-name">Vikram Singh</h3>
+                  <span id="captain-vehicle" class="captain-vehicle">Honda Shine • KA 01 ET 4829</span>
+                  <div class="otp-pill">
+                    <span>START OTP:</span>
+                    <strong id="ride-otp-code">4892</strong>
+                  </div>
+                </div>
+
+                <div class="captain-actions">
+                  <button id="captain-call-btn" class="icon-circle-btn action-call" title="Call Captain">
+                    <i class="fa-solid fa-phone"></i>
+                  </button>
+                  <button id="captain-msg-btn" class="icon-circle-btn action-chat" title="Message Captain">
+                    <i class="fa-solid fa-message"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Live Status Progress Steps -->
+              <div class="ride-progress-bar">
+                <div class="progress-step active" id="step-matched">
+                  <div class="step-icon"><i class="fa-solid fa-check"></i></div>
+                  <span>Matched</span>
+                </div>
+                <div class="progress-line" id="line-1"></div>
+                <div class="progress-step" id="step-arriving">
+                  <div class="step-icon"><i class="fa-solid fa-motorcycle"></i></div>
+                  <span>Arriving</span>
+                </div>
+                <div class="progress-line" id="line-2"></div>
+                <div class="progress-step" id="step-transit">
+                  <div class="step-icon"><i class="fa-solid fa-route"></i></div>
+                  <span>In Transit</span>
+                </div>
+                <div class="progress-line" id="line-3"></div>
+                <div class="progress-step" id="step-arrived">
+                  <div class="step-icon"><i class="fa-solid fa-flag-checkered"></i></div>
+                  <span>Reached</span>
+                </div>
+              </div>
+
+              <!-- Live ETA & Distance Status -->
+              <div class="live-eta-banner">
+                <div class="eta-item">
+                  <span class="eta-label">STATUS</span>
+                  <span class="eta-val" id="live-ride-status-text">Captain arriving at pickup</span>
+                </div>
+                <div class="eta-item highlight">
+                  <span class="eta-label">ESTIMATED TIME</span>
+                  <span class="eta-val" id="live-eta-countdown">4 mins</span>
+                </div>
+                <div class="eta-item">
+                  <span class="eta-label">SPEED</span>
+                  <span class="eta-val" id="live-speed-val">34 km/h</span>
+                </div>
+              </div>
+
+              <!-- Safety & Cancel Controls -->
+              <div class="ride-footer-actions">
+                <button id="sos-btn" class="btn-sos">
+                  <i class="fa-solid fa-shield-halved"></i> SOS Emergency
+                </button>
+                <button id="share-ride-btn" class="btn-secondary">
+                  <i class="fa-solid fa-share-nodes"></i> Share Live Trip
+                </button>
+                <button id="cancel-active-ride-btn" class="btn-outline-danger">
+                  Cancel
+                </button>
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+      <!-- CAPTAIN (DRIVER) MODE VIEW -->
+      <section id="captain-view" class="view-section">
+        <div class="captain-dashboard">
+          
+          <!-- Captain Header Status Card -->
+          <div class="card-glass captain-status-card">
+            <div class="captain-profile-summary">
+              <div class="c-avatar-box">
+                <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80" alt="Captain Driver Profile">
+                <span class="online-indicator" id="online-dot"></span>
+              </div>
+              <div class="c-info">
+                <h2>Captain Alex Kumar</h2>
+                <p><i class="fa-solid fa-star text-yellow"></i> 4.95 Rating • Hero Splendor (KA 03 EV 9988)</p>
+              </div>
+            </div>
+
+            <!-- Online / Offline Toggle Switch -->
+            <div class="online-toggle-box">
+              <span class="toggle-status-label" id="toggle-status-text">You are OFFLINE</span>
+              <label class="switch">
+                <input type="checkbox" id="captain-online-checkbox">
+                <span class="slider round"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Captain Earnings & Metrics Overview -->
+          <div class="metrics-grid">
+            <div class="metric-card card-glass">
+              <div class="m-icon"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+              <div class="m-data">
+                <span class="m-title">Today's Earnings</span>
+                <span class="m-value" id="captain-daily-earnings">₹1,240</span>
+              </div>
+            </div>
+
+            <div class="metric-card card-glass">
+              <div class="m-icon text-yellow"><i class="fa-solid fa-route"></i></div>
+              <div class="m-data">
+                <span class="m-title">Trips Completed</span>
+                <span class="m-value" id="captain-trips-count">12</span>
+              </div>
+            </div>
+
+            <div class="metric-card card-glass">
+              <div class="m-icon text-green"><i class="fa-solid fa-clock"></i></div>
+              <div class="m-data">
+                <span class="m-title">Online Hours</span>
+                <span class="m-value">4.5 hrs</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Captain Ride Request Feed / Active Job Panel -->
+          <div id="captain-job-container" class="card-glass captain-job-card">
+            
+            <!-- Offline State Message -->
+            <div id="captain-offline-state" class="c-state-box">
+              <i class="fa-solid fa-power-off state-icon"></i>
+              <h3>Go Online to Start Receiving Rides</h3>
+              <p>Turn on your status above to accept bike taxi and parcel delivery orders nearby.</p>
+            </div>
+
+            <!-- Online Waiting for Rides State -->
+            <div id="captain-waiting-state" class="c-state-box hidden">
+              <div class="radar-ping-animation">
+                <i class="fa-solid fa-location-crosshairs text-yellow"></i>
+              </div>
+              <h3>Searching for Nearby Rider Requests...</h3>
+              <p>Stay near high-demand hotspots for faster ride matches!</p>
+            </div>
+
+            <!-- Incoming Order Alert Modal / Box -->
+            <div id="captain-incoming-request" class="incoming-request-box hidden">
+              <div class="request-timer-ring">
+                <span id="request-countdown-num">15</span>
+              </div>
+              <span class="req-type-badge"><i class="fa-solid fa-motorcycle"></i> BIKE RIDE REQUEST</span>
+              <div class="req-fare-box">
+                <span class="req-fare-amount" id="req-fare-val">₹85.00</span>
+                <span class="req-distance" id="req-dist-val">4.2 km</span>
+              </div>
+
+              <div class="req-route">
+                <div class="req-point">
+                  <i class="fa-solid fa-circle-dot pickup-icon"></i>
+                  <div>
+                    <strong id="req-pickup-loc">Indiranagar 100ft Road</strong>
+                    <p>Pickup point • 1.1 km away</p>
+                  </div>
+                </div>
+                <div class="req-point">
+                  <i class="fa-solid fa-location-dot drop-icon"></i>
+                  <div>
+                    <strong id="req-drop-loc">Koramangala Sony Signal</strong>
+                    <p>Drop location</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="req-btn-row">
+                <button id="captain-reject-btn" class="btn-outline-danger btn-lg">Decline</button>
+                <button id="captain-accept-btn" class="btn-primary btn-lg pulse-glow">ACCEPT RIDE</button>
+              </div>
+            </div>
+
+            <!-- Captain In-Progress Navigation Job -->
+            <div id="captain-active-job" class="captain-active-job-box hidden">
+              <div class="job-status-banner">
+                <span id="captain-job-phase">Navigating to Passenger Pickup</span>
+              </div>
+
+              <div class="job-rider-details">
+                <div class="r-avatar">
+                  <i class="fa-solid fa-user"></i>
+                </div>
+                <div>
+                  <h4 id="job-rider-name">Priya Sharma</h4>
+                  <p>Payment: <strong class="text-yellow" id="job-payment-type">Rapido Wallet</strong></p>
+                </div>
+                <div class="otp-entry-box" id="job-otp-container">
+                  <input type="text" id="captain-otp-input" placeholder="Enter Rider OTP" maxlength="4">
+                  <button id="verify-otp-btn" class="btn-primary btn-sm">Verify OTP</button>
+                </div>
+              </div>
+
+              <div class="job-actions">
+                <button id="captain-complete-job-btn" class="btn-primary btn-block btn-lg hidden">
+                  <i class="fa-solid fa-circle-check"></i> Complete Ride & Collect Fare
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+
+    <!-- MODALS & OVERLAYS -->
+
+    <!-- Location Search & Selection Modal -->
+    <div id="location-modal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="location-modal-title">Select Location</h3>
+          <button class="modal-close-btn" id="close-location-modal"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="search-input-wrapper">
+            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+            <input type="text" id="location-modal-search" placeholder="Type city area or landmark..." autofocus>
+          </div>
+
+          <button id="use-current-location-btn" class="current-loc-item">
+            <i class="fa-solid fa-crosshairs text-yellow"></i>
+            <div>
+              <strong>Use Current Location</strong>
+              <p>Bengaluru City Center</p>
+            </div>
+          </button>
+
+          <div class="location-results-list" id="location-results-list">
+            <!-- Results rendered dynamically via JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Promo Code Coupon Modal -->
+    <div id="promo-modal" class="modal-overlay hidden">
+      <div class="modal-card modal-sm">
+        <div class="modal-header">
+          <h3>Offers & Promo Codes</h3>
+          <button class="modal-close-btn" id="close-promo-modal"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <div class="promo-input-row">
+            <input type="text" id="coupon-code-input" placeholder="ENTER COUPON CODE" style="text-transform: uppercase;">
+            <button id="btn-apply-coupon" class="btn-primary">Apply</button>
+          </div>
+
+          <div class="coupons-list">
+            <div class="coupon-item" data-code="RAPIDO50">
+              <div class="c-left">
+                <span class="c-code">RAPIDO50</span>
+                <p>Get 50% OFF up to ₹40 on your bike ride</p>
+              </div>
+              <button class="btn-outline btn-sm use-coupon-btn">APPLY</button>
+            </div>
+
+            <div class="coupon-item" data-code="FREERIDE">
+              <div class="c-left">
+                <span class="c-code">FREERIDE</span>
+                <p>Flat ₹30 OFF on your first 3 bookings</p>
+              </div>
+              <button class="btn-outline btn-sm use-coupon-btn">APPLY</button>
+            </div>
+
+            <div class="coupon-item" data-code="SAVEMORE">
+              <div class="c-left">
+                <span class="c-code">SAVEMORE</span>
+                <p>Save 20% on Rapido Auto rides</p>
+              </div>
+              <button class="btn-outline btn-sm use-coupon-btn">APPLY</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Wallet Balance Modal -->
+    <div id="wallet-modal" class="modal-overlay hidden">
+      <div class="modal-card modal-sm">
+        <div class="modal-header">
+          <h3>Rapido Money Wallet</h3>
+          <button class="modal-close-btn" id="close-wallet-modal"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body text-center">
+          <div class="wallet-display-card">
+            <span class="w-label">Available Balance</span>
+            <h1 class="w-amount" id="modal-wallet-balance">₹250.00</h1>
+          </div>
+
+          <div class="add-funds-section">
+            <h4>Quick Add Money</h4>
+            <div class="quick-amounts">
+              <button class="amt-btn" data-amt="100">+ ₹100</button>
+              <button class="amt-btn" data-amt="250">+ ₹250</button>
+              <button class="amt-btn" data-amt="500">+ ₹500</button>
+            </div>
+
+            <button id="btn-add-money" class="btn-primary btn-block">Add Money via UPI</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ride History Modal -->
+    <div id="history-modal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Your Past Trips</h3>
+          <button class="modal-close-btn" id="close-history-modal"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <div class="trips-history-list" id="trips-history-list">
+            <!-- Dynamic trip items -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ride Completion & Rating Modal -->
+    <div id="rating-modal" class="modal-overlay hidden">
+      <div class="modal-card modal-sm text-center">
+        <div class="modal-header border-none">
+          <button class="modal-close-btn" id="close-rating-modal"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <div class="success-check-icon">
+            <i class="fa-solid fa-check-circle text-yellow"></i>
+          </div>
+          <h2>Ride Completed!</h2>
+          <p class="sub-text">Hope you had a safe and comfortable trip with Rapido.</p>
+
+          <div class="final-fare-box">
+            <span>Total Fare Paid</span>
+            <h2 id="final-paid-amount">₹45.00</h2>
+          </div>
+
+          <div class="star-rating-box">
+            <p>Rate your Captain</p>
+            <div class="stars-row" id="star-rating-row">
+              <i class="fa-solid fa-star star" data-star="1"></i>
+              <i class="fa-solid fa-star star" data-star="2"></i>
+              <i class="fa-solid fa-star star" data-star="3"></i>
+              <i class="fa-solid fa-star star" data-star="4"></i>
+              <i class="fa-solid fa-star star active" data-star="5"></i>
+            </div>
+          </div>
+
+          <div class="tip-section">
+            <p>Add a Tip for Captain</p>
+            <div class="tip-options">
+              <button class="tip-btn" data-tip="10">₹10</button>
+              <button class="tip-btn" data-tip="20">₹20</button>
+              <button class="tip-btn" data-tip="50">₹50</button>
+            </div>
+          </div>
+
+          <button id="btn-submit-feedback" class="btn-primary btn-block btn-lg">Submit Feedback</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SOS Emergency Alert Modal -->
+    <div id="sos-modal" class="modal-overlay hidden">
+      <div class="modal-card modal-sm text-center">
+        <div class="modal-header border-none">
+          <button class="modal-close-btn" id="close-sos-modal"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <i class="fa-solid fa-triangle-exclamation text-danger sos-icon-lg"></i>
+          <h2 class="text-danger">Emergency Safety Assistance</h2>
+          <p>Your safety is our top priority. Choose an immediate response action:</p>
+
+          <div class="sos-actions-stack">
+            <button id="call-112-btn" class="btn-danger btn-block btn-lg">
+              <i class="fa-solid fa-phone"></i> Call Emergency 112 / Police
+            </button>
+            <button id="alert-contacts-btn" class="btn-outline-danger btn-block btn-lg">
+              <i class="fa-solid fa-bell"></i> Send Live Alert to Emergency Contacts
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification Popup Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+  </div>
+
+  <!-- Leaflet JS CDN -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- App Custom Logic JS -->
+  <script src="script.js"></script>
+</body>
+</html>
